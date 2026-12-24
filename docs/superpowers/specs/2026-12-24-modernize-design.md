@@ -2,8 +2,9 @@
 
 **Status:** In progress
 **Sign-off:** pending
-**Size:** about 170 lines: 60 in the role and its metadata, 45 in the workflow and lint
-configuration, 65 in the container test. Based on the seven existing files and a trial of each part.
+**Size:** about 100 lines of non-test code: 50 in the role and its metadata, 50 in the workflow and
+the lint configuration. The container test adds about 80 lines of test code. Based on the seven
+existing files and a trial of each part.
 
 ## Summary
 
@@ -22,13 +23,15 @@ configuration, 65 in the container test. Based on the seven existing files and a
   ansible-core 2.21, and CI checks that on every PR.
 - **Done when.**
   1. On both systems the role applies cleanly, `/etc/hosts` then holds exactly the entries under
-     Entries, and a second run reports `changed=0`. This holds with IPv4 and IPv6 and with neither.
+     Entries, and a second run reports `changed=0`. This holds for a host with both default
+     addresses, with only IPv4, with only IPv6, with neither, and with a default IPv4 route over an
+     interface that has no address.
   2. `ansible-playbook -i tests/inventory tests/test.yml --syntax-check` and `ansible-lint`
-     (production profile, warnings fatal) exit 0, and a run of the role prints no
-     `[DEPRECATION WARNING]`.
+     (production profile, warnings fatal) exit 0, and neither the syntax check nor a run of the
+     role prints `[DEPRECATION WARNING]`.
   3. A GitHub Actions workflow runs the checks of 1 and 2 on every PR, and is green on this one.
-- **May touch.** This repository on `feat/modernize`, and this line's notes in the vault's `Queue/`.
-  Not `master`, the sibling roles, the repository's settings or Ansible Galaxy.
+- **May touch.** This repository only, on `feat/modernize`. Not `master`, the sibling roles, the
+  repository's settings or Ansible Galaxy.
 - **Increments.** One.
 - **Dependencies.** CI and tests only; the role itself has none. Each was looked up at its registry
   on 2026-12-24 and is the intended one.
@@ -61,10 +64,13 @@ Measured on 2026-12-24 with ansible-core 2.21.3 in `ubuntu:24.04` and `debian:13
   these injected variables are deprecated, and 2.24 stops injecting them by default. Only a real run
   shows this: neither the syntax check nor lint does.
 - Without a default IPv4 address the role fails: `object of type 'dict' has no attribute 'address'`.
+  A default route over an interface without an address gives the same error, because the fact then
+  holds only the interface. The IPv6 line has that second case too.
 - The role replaces the whole file and leaves out the IPv6 loopback entries both installers write.
   On Debian, `localhost` then resolves to `127.0.0.1` only, no longer to `::1`.
 - `tests/test.yml` loads `../../ansible-role-hosts`. From a checkout with another folder name that
-  is a different checkout, so the test passes or fails on the wrong code.
+  is a different checkout, so the test passes or fails on the wrong code. Its inventory is
+  `localhost`, for which the long and the short host name are the same.
 - The README leaves out the `hostname` key that the template needs for every extra host.
 
 ## Design
@@ -91,8 +97,9 @@ subiquity's `ubuntu/noble` branch on Ubuntu 24.04. Ubuntu leaves `localhost` off
 `localhost` keeps resolving to IPv4 only. A distribution other than Ubuntu gets Debian's entries.
 
 The template reads `ansible_facts['default_ipv4']`, `ansible_facts['default_ipv6']` and
-`ansible_facts['distribution']`. An address line depends on the fact being non-empty, not on it
-being defined: when facts were never gathered the role must still fail, not drop the line silently.
+`ansible_facts['distribution']`. An address line is written when the fact holds an `address`
+(`'address' in ansible_facts['default_ipv4']`), each family on its own. When facts were never
+gathered this test still fails the run, which is right: the role must not drop the line silently.
 
 ### Role and metadata
 
@@ -106,8 +113,11 @@ being defined: when facts were never gathered the role must still fail, not drop
 
 ### Test playbook
 
-`tests/test.yml` loads `{{ playbook_dir }}/..`, which is its own checkout under any folder name. This
-needs `# noqa: role-name[path]` on that line. It sets one extra IPv4 host and one extra IPv6 host.
+`tests/test.yml` loads `{{ playbook_dir }}/..`, which is its own checkout under any folder name.
+This needs `# noqa: role-name[path]` on that line. It sets one extra IPv4 host and one extra IPv6
+host. `tests/inventory` holds `web1.example.com ansible_connection=local`, so the long and the short
+name differ and no entry but the loopback ones names `localhost`. The syntax check and the container
+test both use this inventory.
 
 ### Lint configuration
 
@@ -121,27 +131,30 @@ rejects it.
 - `tests/requirements.txt` holds the two pinned Python packages, for lint and containers alike.
 - `tests/Dockerfile` takes the base image as an argument and adds the packages named above and
   Ansible in a virtual environment.
-- `tests/apply.sh` runs inside the container with the checkout mounted read-only. It applies
-  `tests/test.yml` twice, and fails if a run fails, prints `[DEPRECATION WARNING]`, or changes
+- `tests/apply.sh` runs inside the container with the checkout mounted read-only. For each of the
+  five kinds of host in the mandate it changes the container's default routes and applies
+  `tests/test.yml` twice. It fails if a run fails, prints `[DEPRECATION WARNING]`, or changes
   anything the second time. It then compares the entries of `/etc/hosts` with the expected ones for
-  that OS and the container's own addresses, ignoring spacing, order, comments and blank lines.
+  that OS and that case, ignoring spacing, order, comments and blank lines.
 - Docker mounts `/etc/hosts` into the container, so Ansible cannot replace it by renaming. The test
   sets `ANSIBLE_UNSAFE_WRITES=1` for this; the role itself does not change.
-- Each image runs twice: on a Docker network with IPv6, and with `--network none`.
+- Each image needs one container, on a Docker network created with `--ipv6` and with the
+  `NET_ADMIN` capability, which lets the script change the container's own routes.
 
 ### Workflow
 
 `.github/workflows/ci.yml` runs on `pull_request` with `contents: read`:
 
-- **lint**: installs `tests/requirements.txt` on Python 3.13, then runs the syntax check and
-  `ansible-lint`.
-- **apply**: for each of the two images, builds `tests/Dockerfile` and does both container runs.
+- **lint**: installs `tests/requirements.txt` on Python 3.13, then runs the syntax check, which also
+  fails on `[DEPRECATION WARNING]` in its output, and `ansible-lint`.
+- **apply**: for each of the two images, builds `tests/Dockerfile` and runs the container test.
 
 ### README
 
 It documents the `hostname` key, the tested systems and Ansible version, the two behaviour changes,
-that the role replaces the whole file, how to run the checks, and that cloud-init rewrites the file
-at every boot where `manage_etc_hosts` is on (it is off by default).
+that the role replaces the whole file, and that cloud-init rewrites the file at every boot where
+`manage_etc_hosts` is on (it is off by default). It says how to run the checks, and that
+`tests/test.yml` belongs in the container only: elsewhere it rewrites that machine's `/etc/hosts`.
 
 ## Rejected
 
