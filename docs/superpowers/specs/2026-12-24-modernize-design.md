@@ -3,8 +3,7 @@
 **Status:** Implemented — the pull request from branch `feat/modernize`
 **Sign-off:** Michael, 2026-12-24, in the line's own pane: "I follow your recommendations", to the
 question whether he signs this spec, the two container images and their three packages included, as
-presented at `adff39c`, after the spec review approved it in its third round
-(xr-1798126643-01f5843f).
+presented at `adff39c`, after the spec review approved it in its third round.
 **Size:** about 100 lines of non-test code: 50 in the role and its metadata, 50 in the workflow and
 the lint configuration. The container test adds about 80 lines of test code. Based on the seven
 existing files and a trial of each part.
