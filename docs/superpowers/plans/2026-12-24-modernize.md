@@ -2,6 +2,8 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task, under the `plan-run` skill. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+**Status:** Implemented on 2026-12-24; do not run it again. The one open step is CI on the pull request.
+
 **Goal:** The role writes a correct `/etc/hosts` on Ubuntu 24.04 and Debian 13 under ansible-core
 2.21, and CI checks that on every PR.
 
@@ -46,7 +48,7 @@ does today.
   exits 0 when every case passes. `tests/requirements.txt` pins `ansible-core==2.21.3` and
   `ansible-lint==26.11.1`.
 
-- [ ] **Step 1: Write the test**
+- [x] **Step 1: Write the test**
 
 `tests/inventory`: `web1.example.com ansible_connection=local`
 
@@ -136,7 +138,7 @@ fi
 [ "$(cat /etc/hosts)" = '192.0.2.1 unchanged' ]
 ```
 
-- [ ] **Step 2: See it fail on today's template**
+- [x] **Step 2: See it fail on today's template**
 
 Create the network once with `docker network create --ipv6 hosts-test`. For `debian:13` and
 `ubuntu:24.04`, side by side:
@@ -148,25 +150,25 @@ docker run --rm --cap-add NET_ADMIN --network hosts-test --volume "$PWD:/role:ro
 
 Expected: both exit 1 in the first case, on `[DEPRECATION WARNING]: INJECT_FACTS_AS_VARS`.
 
-- [ ] **Step 3: Change `templates/hosts.j2`**
+- [x] **Step 3: Change `templates/hosts.j2`**
 
 Write the entries of the spec's Entries table: the loopback lines first, then the IPv4 lines, then
 the IPv6 lines. The Ubuntu lines depend on `ansible_facts['distribution'] == 'Ubuntu'`, the two
 address lines on `'address' in ansible_facts['default_ipv4']` and
 `'address' in ansible_facts['default_ipv6']`.
 
-- [ ] **Step 4: See it pass**
+- [x] **Step 4: See it pass**
 
 Run both containers again. Expected: exit 0, with all six cases named for each system.
 
-- [ ] **Step 5: Check that the test can fail**
+- [x] **Step 5: Check that the test can fail**
 
 In a scratch copy, one at a time, each must make a container exit 1: the IPv4 guard as plain
 `{% if ansible_facts['default_ipv4'] %}`; both address lines under one condition that needs both
 addresses; Debian's `::1` line on Ubuntu; `inventory_hostname` in place of
 `inventory_hostname_short`.
 
-- [ ] **Step 6: Lint the script and commit**
+- [x] **Step 6: Lint the script and commit**
 
 `shellcheck -e SC1091 tests/apply.sh` prints nothing. Commit as `Write correct entries on current
 Debian and Ubuntu`, with the trailer
@@ -185,26 +187,26 @@ loopback entries and assumed a default IPv4 address.
 - Consumes: `tests/requirements.txt` from Task 1.
 - Produces: a plain `ansible-lint` that exits 0 in the checkout.
 
-- [ ] **Step 1: Write `.ansible-lint`** with `profile: production`, `strict: true`, `offline: true`.
+- [x] **Step 1: Write `.ansible-lint`** with `profile: production`, `strict: true`, `offline: true`.
 
-- [ ] **Step 2: See it fail**
+- [x] **Step 2: See it fail**
 
 Run `ansible-lint` from an environment with `tests/requirements.txt`. Expected: 6 failures, in
 `defaults/main.yml`, `meta/main.yml` and `tasks/main.yml`.
 
-- [ ] **Step 3: Fix the three files**
+- [x] **Step 3: Fix the three files**
 
 `tasks/main.yml`: `ansible.builtin.template`, `mode: "0644"`. `defaults/main.yml`: a newline at the
 end. `meta/main.yml`: `min_ansible_version: "2.21"`; platforms Ubuntu `noble` and Debian `trixie`;
 `galaxy_tags: [system]` in place of `categories`, as a block list; no blank line at the end; no
 `namespace` or `role_name`.
 
-- [ ] **Step 4: See it pass**
+- [x] **Step 4: See it pass**
 
 `ansible-lint` exits 0. `ansible-playbook -i tests/inventory tests/test.yml --syntax-check` exits 0
 and prints no `[DEPRECATION WARNING]`. Both containers of Task 1 still exit 0.
 
-- [ ] **Step 5: Commit** as `Pass ansible-lint and list the tested systems`.
+- [x] **Step 5: Commit** as `Pass ansible-lint and list the tested systems`.
 
 ### Task 3: Run the checks on every PR, and document the role
 
@@ -214,7 +216,7 @@ and prints no `[DEPRECATION WARNING]`. Both containers of Task 1 still exit 0.
 - Create: `.github/workflows/ci.yml`
 - Modify: `README.md`
 
-- [ ] **Step 1: Write the workflow**
+- [x] **Step 1: Write the workflow**
 
 ```yaml
 ---
@@ -259,7 +261,7 @@ jobs:
       - run: docker run --rm --cap-add NET_ADMIN --network hosts-test --volume "$PWD:/role:ro" hosts-test
 ```
 
-- [ ] **Step 2: Check it locally**
+- [x] **Step 2: Check it locally**
 
 `ansible-lint` still exits 0 with the workflow in place. Run the syntax step's two lines with
 `bash --noprofile --norc -eo pipefail` in a scratch copy, with `RUNNER_TEMP` set to a writable
@@ -267,7 +269,7 @@ scratch directory: exit 0 as it is, and exit 1 after a task
 with `action: {module: ansible.builtin.debug}` is added to `tasks/main.yml`, a mapping that
 ansible-core 2.21 still accepts with a deprecation warning.
 
-- [ ] **Step 3: Update `README.md`**
+- [x] **Step 3: Update `README.md`**
 
 Keep its sections. Requirements: ansible-core 2.21 or later, facts gathered; tested on Ubuntu 24.04
 and Debian 13. Role variables: both lists with their three keys `ip`, `fqdn` and `hostname`, as an
@@ -278,7 +280,7 @@ for a default address that the host does not have; cloud-init rewrites the file 
 that `tests/test.yml` belongs in the container only, because elsewhere it rewrites that machine's
 `/etc/hosts`.
 
-- [ ] **Step 4: Commit** the workflow as `Check every pull request` and the README as `Document the
+- [x] **Step 4: Commit** the workflow as `Check every pull request` and the README as `Document the
   tested systems and the changed entries`.
 
 - [ ] **Step 5: See it run**

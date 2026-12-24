@@ -1,6 +1,6 @@
 # Modernize ansible-role-hosts
 
-**Status:** In progress
+**Status:** Implemented — the pull request from branch `feat/modernize`
 **Sign-off:** Michael, 2026-12-24, in the line's own pane: "I follow your recommendations", to the
 question whether he signs this spec, the two container images and their three packages included, as
 presented at `adff39c`, after the spec review approved it in its third round
