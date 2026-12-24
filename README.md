@@ -32,8 +32,8 @@ Behaviour
 ---------
 
 - The role replaces the whole file.
-- It writes the IPv6 loopback entries that the system's own installer writes. Earlier versions removed them. On Debian, `localhost` therefore resolves to `::1` again as well as to `127.0.0.1`, so a client may try `::1` first and miss a service that listens on IPv4 only. On Ubuntu it stays `127.0.0.1` only.
-- It leaves out the line for a default address that the host does not have. Earlier versions failed on a host without a default ipv4 address.
+- On Ubuntu it writes the IPv6 loopback entries that Ubuntu's installer writes, and on every other system Debian's. Earlier versions removed them. Outside Ubuntu, `localhost` therefore resolves to `::1` again as well as to `127.0.0.1`, so a client may try `::1` first and miss a service that listens on IPv4 only. On Ubuntu it stays `127.0.0.1` only.
+- It writes a line for each default address that Ansible's facts report, and leaves it out when there is none. Earlier versions failed on a host without a default ipv4 address. For a host with an ipv6 route but no global ipv6 address, the facts report its link-local address or `::1`.
 - Where cloud-init has `manage_etc_hosts` turned on, it rewrites the file at every boot. It is off by default.
 
 Example Playbook
