@@ -1,1 +1,1 @@
-localhost
+web1.example.com ansible_connection=local

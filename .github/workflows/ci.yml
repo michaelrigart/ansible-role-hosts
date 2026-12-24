@@ -1,0 +1,40 @@
+---
+name: CI
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: pip install --requirement tests/requirements.txt
+      - name: Check the syntax
+        shell: bash
+        run: |
+          ansible-playbook -i tests/inventory tests/test.yml --syntax-check 2>&1 | tee "$RUNNER_TEMP/syntax.log"
+          ! grep -F '[DEPRECATION WARNING]' "$RUNNER_TEMP/syntax.log"
+      - run: ansible-lint
+
+  apply:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ["debian:13", "ubuntu:24.04"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker network create --ipv6 hosts-test
+      - run: docker build --build-arg IMAGE=${{ matrix.image }} --tag hosts-test tests
+      - run: docker run --rm --cap-add NET_ADMIN --network hosts-test --volume "$PWD:/role:ro" hosts-test

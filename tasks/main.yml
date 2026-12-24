@@ -1,8 +1,8 @@
 ---
 
 - name: Hosts file
-  template:
+  ansible.builtin.template:
     src: hosts.j2
     dest: /etc/hosts
-    mode: 0644
+    mode: "0644"
   tags: configuration
