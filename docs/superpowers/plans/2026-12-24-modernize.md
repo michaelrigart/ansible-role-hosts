@@ -94,7 +94,7 @@ check() {
   echo "$PRETTY_NAME: $1"
   shift
   play
-  diff <(expected "$@" | sort) <(awk '!/^#/ && NF { $1 = $1; print }' /etc/hosts | sort)
+  diff <(expected "$@" | sort) <(awk '{ sub(/#.*/, "") } NF { $1 = $1; print }' /etc/hosts | sort)
   play
   grep -q 'changed=0 ' /tmp/play.log || { cat /tmp/play.log; return 1; }
 }
