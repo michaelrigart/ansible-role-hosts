@@ -23,7 +23,7 @@ workflow that runs both, and the README.
 
 ## Review Focus
 
-- **Facts were never gathered.** The role fails and does not write a file without the address line.
+- **Facts were never gathered.** The role fails and leaves the file as it was.
   Pinned by the last case in Task 1.
 
 The five kinds of host are in the mandate and are cases of the test. No other uncovered input was
@@ -51,8 +51,8 @@ does today.
 `tests/inventory`: `web1.example.com ansible_connection=local`
 
 `tests/test.yml`: one play named `Test the hosts role` on `all`, with `hosts_ipv4` holding
-`10.0.0.9`, `db1.example.com`, `db1`, `hosts_ipv6` holding `2001:db8::9` with the same names, and the
-role as `"{{ playbook_dir }}/.."  # noqa: role-name[path]` with `become: true`.
+`10.0.0.9`, `db1.example.com`, `db1`, `hosts_ipv6` holding `2001:db8::9`, `db2.example.com`, `db2`,
+and the role as `"{{ playbook_dir }}/.."  # noqa: role-name[path]` with `become: true`.
 
 `tests/Dockerfile`: `ARG IMAGE`, `FROM ${IMAGE}`; installs `iproute2`, `python3-venv` and `sudo`
 without recommended packages; a virtual environment in `/opt/ansible` with `requirements.txt`, first
@@ -86,7 +86,7 @@ expected() {
   echo 'ff02::1 ip6-allnodes'
   echo 'ff02::2 ip6-allrouters'
   echo '10.0.0.9 db1.example.com db1'
-  echo '2001:db8::9 db1.example.com db1'
+  echo '2001:db8::9 db2.example.com db2'
   for address in "$@"; do echo "$address web1.example.com web1"; done
 }
 
@@ -128,10 +128,12 @@ ip route get 8.8.8.8 | grep 'dev noaddress'
 check 'an IPv4 route over an interface without an address'
 
 echo "$PRETTY_NAME: facts not gathered"
+echo '192.0.2.1 unchanged' >/etc/hosts
 if ANSIBLE_GATHERING=explicit ansible-playbook -i inventory test.yml >/tmp/play.log 2>&1; then
   cat /tmp/play.log
   exit 1
 fi
+[ "$(cat /etc/hosts)" = '192.0.2.1 unchanged' ]
 ```
 
 - [ ] **Step 2: See it fail on today's template**
@@ -260,7 +262,8 @@ jobs:
 - [ ] **Step 2: Check it locally**
 
 `ansible-lint` still exits 0 with the workflow in place. Run the syntax step's two lines with
-`bash --noprofile --norc -eo pipefail` in a scratch copy: exit 0 as it is, and exit 1 after a task
+`bash --noprofile --norc -eo pipefail` in a scratch copy, with `RUNNER_TEMP` set to a writable
+scratch directory: exit 0 as it is, and exit 1 after a task
 with `action: {module: ansible.builtin.debug}` is added to `tasks/main.yml`, a mapping that
 ansible-core 2.21 still accepts with a deprecation warning.
 
