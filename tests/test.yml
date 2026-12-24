@@ -1,3 +1,15 @@
-- hosts: all
+---
+- name: Test the hosts role
+  hosts: all
+  vars:
+    hosts_ipv4:
+      - ip: 10.0.0.9
+        fqdn: db1.example.com
+        hostname: db1
+    hosts_ipv6:
+      - ip: 2001:db8::9
+        fqdn: db2.example.com
+        hostname: db2
   roles:
-    - { role: ../../ansible-role-hosts, become: true }
+    - role: "{{ playbook_dir }}/.."  # noqa: role-name[path]
+      become: true
