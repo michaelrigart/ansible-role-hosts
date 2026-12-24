@@ -155,7 +155,7 @@ address lines on `'address' in ansible_facts['default_ipv4']` and
 
 - [ ] **Step 4: See it pass**
 
-Run both containers again. Expected: exit 0, with six lines per system, one for each case.
+Run both containers again. Expected: exit 0, with all six cases named for each system.
 
 - [ ] **Step 5: Check that the test can fail**
 
