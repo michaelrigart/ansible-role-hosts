@@ -65,7 +65,8 @@ Measured on 2026-12-24 with ansible-core 2.21.3 in `ubuntu:24.04` and `debian:13
   shows this: neither the syntax check nor lint does.
 - Without a default IPv4 address the role fails: `object of type 'dict' has no attribute 'address'`.
   A default route over an interface without an address gives the same error, because the fact then
-  holds only the interface. The IPv6 line has that second case too.
+  holds only the interface. IPv6 does not have this case: there the kernel falls back to `::1`, so
+  the fact always holds an address.
 - The role replaces the whole file and leaves out the IPv6 loopback entries both installers write.
   On Debian, `localhost` then resolves to `127.0.0.1` only, no longer to `::1`.
 - `tests/test.yml` loads `../../ansible-role-hosts`. From a checkout with another folder name that
@@ -98,8 +99,9 @@ subiquity's `ubuntu/noble` branch on Ubuntu 24.04. Ubuntu leaves `localhost` off
 
 The template reads `ansible_facts['default_ipv4']`, `ansible_facts['default_ipv6']` and
 `ansible_facts['distribution']`. An address line is written when the fact holds an `address`
-(`'address' in ansible_facts['default_ipv4']`), each family on its own. When facts were never
-gathered this test still fails the run, which is right: the role must not drop the line silently.
+(`'address' in ansible_facts['default_ipv4']`), each family on its own. For IPv6 this changes
+nothing; it is written the same way so that both lines read alike. When facts were never gathered
+this test still fails the run, which is right: the role must not drop the line silently.
 
 ### Role and metadata
 
@@ -136,6 +138,9 @@ rejects it.
   `tests/test.yml` twice. It fails if a run fails, prints `[DEPRECATION WARNING]`, or changes
   anything the second time. It then compares the entries of `/etc/hosts` with the expected ones for
   that OS and that case, ignoring spacing, order, comments and blank lines.
+- For the interface without an address it uses a dummy interface. Before it applies the role it
+  checks that `ip -4 route get 8.8.8.8` names that interface and no source address. Without that
+  check the case could silently become the one with neither address.
 - Docker mounts `/etc/hosts` into the container, so Ansible cannot replace it by renaming. The test
   sets `ANSIBLE_UNSAFE_WRITES=1` for this; the role itself does not change.
 - Each image needs one container, on a Docker network created with `--ipv6` and with the
@@ -170,6 +175,9 @@ that the role replaces the whole file, and that cloud-init rewrites the file at 
 
 With a permanent address, Debian's documentation puts that address in place of `127.0.1.1`. The role
 writes both. That works, and changing it would alter existing servers without need.
+
+A host with an IPv6 default route but no IPv6 address of its own gets `::1` as its address from
+Ansible's facts, and the role writes that, as it does today.
 
 ## Risks
 
