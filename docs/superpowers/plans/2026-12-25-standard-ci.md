@@ -12,7 +12,7 @@ container on the host, and `cases.sh` holds the checks that run inside it.
 [One standard CI and Galaxy release for the 26 roles](https://github.com/michaelrigart/ansible-role-aliases/blob/609a894b6ab9e0be755699931f11b58093425dab/docs/superpowers/specs/2026-12-25-standard-ci-design.md),
 in `michaelrigart/ansible-role-aliases`, signed in `609a894`
 
-**Status:** Approved
+**Status:** In progress
 
 ## What is special here
 
