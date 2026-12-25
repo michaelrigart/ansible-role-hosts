@@ -42,7 +42,7 @@ Example Playbook
 ```yaml
 - hosts: servers
   roles:
-     - { role: MichaelRigart.hosts, become: true }
+     - { role: michaelrigart.hosts, become: true }
 ```
 
 Development
@@ -51,16 +51,13 @@ Development
 Every pull request runs these checks:
 
 ```sh
-pip install --requirement tests/requirements.txt
-ansible-playbook -i tests/inventory tests/test.yml --syntax-check
-ansible-lint
-
-docker network create --ipv6 hosts-test
-docker build --build-arg IMAGE=debian:13 --tag hosts-test tests
-docker run --rm --cap-add NET_ADMIN --network hosts-test --volume "$PWD:/role:ro" hosts-test
+pip install -r tests/requirements.txt
+tests/lint.sh
+tests/run.sh ubuntu:24.04
+tests/run.sh debian:13
 ```
 
-The last two commands are repeated for `ubuntu:24.04`. Apply `tests/test.yml` in the container only: anywhere else it rewrites that machine's own /etc/hosts.
+`tests/run.sh` needs Docker. Apply `tests/test.yml` in the container only: anywhere else it rewrites that machine's own /etc/hosts.
 
 License
 -------

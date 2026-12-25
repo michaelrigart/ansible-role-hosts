@@ -3,7 +3,13 @@ set -euo pipefail
 
 cd "$(dirname "$0")"
 . /etc/os-release
-export ANSIBLE_UNSAFE_WRITES=1
+export DEBIAN_FRONTEND=noninteractive ANSIBLE_UNSAFE_WRITES=1
+
+apt-get -qq update
+apt-get -qq install -y --no-install-recommends iproute2 python3-venv sudo >/dev/null
+python3 -m venv /opt/ansible
+/opt/ansible/bin/pip -q install -c requirements.txt ansible-core
+export PATH=/opt/ansible/bin:$PATH
 
 play() {
   ansible-playbook -i inventory test.yml >/tmp/play.log 2>&1 || { cat /tmp/play.log; return 1; }

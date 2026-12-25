@@ -1,8 +1,13 @@
 ---
 name: CI
 
-on:
+"on":
   pull_request:
+  push:
+    branches:
+      - main
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+"
 
 permissions:
   contents: read
@@ -10,6 +15,7 @@ permissions:
 jobs:
   lint:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -17,24 +23,59 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
-      - run: pip install --requirement tests/requirements.txt
-      - name: Check the syntax
-        shell: bash
-        run: |
-          ansible-playbook -i tests/inventory tests/test.yml --syntax-check 2>&1 | tee "$RUNNER_TEMP/syntax.log"
-          ! grep -F '[DEPRECATION WARNING]' "$RUNNER_TEMP/syntax.log"
-      - run: ansible-lint
+      - run: pip install -r tests/requirements.txt
+      - run: tests/lint.sh
 
-  apply:
+  role:
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        image: ["debian:13", "ubuntu:24.04"]
+        image:
+          - ubuntu:24.04
+          - debian:13
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: docker network create --ipv6 hosts-test
-      - run: docker build --build-arg IMAGE=${{ matrix.image }} --tag hosts-test tests
-      - run: docker run --rm --cap-add NET_ADMIN --network hosts-test --volume "$PWD:/role:ro" hosts-test
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: pip install -r tests/requirements.txt
+      - run: tests/run.sh "$IMAGE"
+        env:
+          IMAGE: ${{ matrix.image }}
+
+  ci:
+    if: always()
+    needs:
+      - lint
+      - role
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: test "$RESULTS" = "success success"
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+
+  publish:
+    if: github.ref_type == 'tag'
+    needs: ci
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: pip install -r tests/requirements.txt
+      - run: >-
+          ansible-galaxy role import --branch "$GITHUB_REF_NAME"
+          "$GITHUB_REPOSITORY_OWNER" "${GITHUB_REPOSITORY#*/}"
+        env:
+          ANSIBLE_GALAXY_SERVER_LIST: galaxy
+          ANSIBLE_GALAXY_SERVER_GALAXY_URL: https://galaxy.ansible.com/
+          ANSIBLE_GALAXY_SERVER_GALAXY_TOKEN: ${{ secrets.GALAXY_API_KEY }}
