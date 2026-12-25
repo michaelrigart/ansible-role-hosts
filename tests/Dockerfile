@@ -6,4 +6,3 @@ RUN apt-get update \
 COPY requirements.txt /tmp/requirements.txt
 RUN /opt/ansible/bin/pip install --requirement /tmp/requirements.txt
 ENV PATH=/opt/ansible/bin:$PATH
-CMD ["/role/tests/apply.sh"]
