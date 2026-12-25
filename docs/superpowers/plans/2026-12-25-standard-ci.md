@@ -12,7 +12,7 @@ container on the host, and `cases.sh` holds the checks that run inside it.
 [One standard CI and Galaxy release for the 26 roles](https://github.com/michaelrigart/ansible-role-aliases/blob/609a894b6ab9e0be755699931f11b58093425dab/docs/superpowers/specs/2026-12-25-standard-ci-design.md),
 in `michaelrigart/ansible-role-aliases`, signed in `609a894`
 
-**Status:** In progress
+**Status:** Implemented by the pull request from `feat/standard-ci`; Task 4 runs on that pull request
 
 ## What is special here
 
@@ -48,8 +48,8 @@ in `michaelrigart/ansible-role-aliases`, signed in `609a894`
 **Files:** replace `.github/workflows/ci.yml`; create `tests/lint.sh`; modify `tests/requirements.txt`.
 `.ansible-lint` is already the same.
 
-- [ ] **Step 1:** Copy the files with their modes and compare their object ids with aliases: equal.
-- [ ] **Step 2:** `tests/lint.sh` exits 0. With an unknown play key in a second playbook, and with a task
+- [x] **Step 1:** Copy the files with their modes and compare their object ids with aliases: equal.
+- [x] **Step 2:** `tests/lint.sh` exits 0. With an unknown play key in a second playbook, and with a task
   without a name: non-zero each time. Remove both.
 
 ## Task 2: One entry point for the tests
@@ -62,15 +62,15 @@ in `michaelrigart/ansible-role-aliases`, signed in `609a894`
 **Interfaces:** produces `tests/run.sh <image>`, run on the host, exit 0 only when every case passes in a
 fresh container of that image. Without an image it prints `usage: tests/run.sh <image>` and fails.
 
-- [ ] **Step 1:** Rename. `cases.sh` keeps its content byte for byte.
-- [ ] **Step 2:** Drop `CMD` from the Dockerfile and write `tests/run.sh`: it creates the network with
+- [x] **Step 1:** Rename. `cases.sh` keeps its content byte for byte.
+- [x] **Step 2:** Drop `CMD` from the Dockerfile and write `tests/run.sh`: it creates the network with
   `--ipv6`, builds `tests/Dockerfile` for the image, and runs `/role/tests/cases.sh` with
   `--cap-add NET_ADMIN` and the role mounted read-only at `/role`.
-- [ ] **Step 3:** `bash -n` passes for both scripts. Run `run.sh` with a stand-in `docker` first on the `PATH`
+- [x] **Step 3:** `bash -n` passes for both scripts. Run `run.sh` with a stand-in `docker` first on the `PATH`
   that only records its arguments: the network has `--ipv6`; the build gets the image; the run has `--rm`,
   `--cap-add NET_ADMIN`, that network and the read-only mount; the image and network are removed at the end;
   exit 0.
-- [ ] **Step 4:** With a stand-in whose `docker run` fails, and with one whose `docker build` fails: non-zero,
+- [x] **Step 4:** With a stand-in whose `docker run` fails, and with one whose `docker build` fails: non-zero,
   and what was created is removed. Without an argument: usage, non-zero, and `docker` is never called.
 
 ## Task 3: Metadata and README
@@ -79,17 +79,17 @@ fresh container of that image. Without an image it prints `usage: tests/run.sh <
 
 **Files:** modify `meta/main.yml`, `README.md`
 
-- [ ] **Step 1:** Add `namespace: michaelrigart` as the first key of `galaxy_info`. The README's example
+- [x] **Step 1:** Add `namespace: michaelrigart` as the first key of `galaxy_info`. The README's example
   uses `michaelrigart.hosts`, and its Development section names `tests/lint.sh` and `tests/run.sh`.
-- [ ] **Step 2:** Galaxy's importer 0.4.45, in scratch, loads the role: name `hosts`, namespace
+- [x] **Step 2:** Galaxy's importer 0.4.45, in scratch, loads the role: name `hosts`, namespace
   `michaelrigart`, no error. `MichaelRigart.` appears nowhere in `README.md`, `meta` or `tests`.
-- [ ] **Step 3:** `tests/lint.sh` passes.
+- [x] **Step 3:** `tests/lint.sh` passes.
 
 ## Task 4: On GitHub
 
 **Depends on:** Tasks 1 to 3 and the pre-merge review
 
-- [ ] **Step 1:** Compare the shared files with aliases again, right before the review.
+- [x] **Step 1:** Compare the shared files with aliases again, right before the review.
 - [ ] **Step 2:** Push the branch and open the PR, with the table below and a link to the spec. `lint`, both
   `role` jobs and `ci` are green; `publish` is skipped.
 - [ ] **Step 3:** The log of each `role` job names all six cases. The PR says that the role's tests ran on
