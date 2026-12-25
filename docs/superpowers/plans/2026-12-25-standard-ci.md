@@ -16,11 +16,12 @@ in `michaelrigart/ansible-role-aliases`, signed in `609a894`
 
 ## What is special here
 
-- The test script already runs inside the container. It keeps its content and becomes `cases.sh`.
+- The test script already runs inside the container and becomes `cases.sh`. Its cases do not change. It first
+  installs what `tests/Dockerfile` put in the image, so that file goes, as in aliases.
 - The cases change the container's own routes. That needs `NET_ADMIN` and a network created with `--ipv6`,
   as now.
-- `run.sh` gives its container, image and network a name of its own. It records each one once Docker has
-  created it and removes only those when it ends, also when it is broken off during the tests.
+- `run.sh` records its container and network once Docker has created them and removes only those when it ends,
+  also when it is broken off during the tests. It builds no image: a tag can take over one that was there.
 
 ## Global constraints
 
@@ -39,7 +40,7 @@ in `michaelrigart/ansible-role-aliases`, signed in `609a894`
 1. A check that fails inside the container: `run.sh` exits non-zero on the host, also after its cleanup
    (Tasks 2 and 4).
 2. The container gets `NET_ADMIN` and the network with IPv6, as now (Task 2).
-3. `run.sh` removes its container, image and network, whether it passes, fails or is broken off, and none
+3. `run.sh` removes its container and network, whether it passes, fails or is broken off, and none
    that was there before (Task 2).
 
 ## Task 1: The shared files
@@ -57,23 +58,22 @@ in `michaelrigart/ansible-role-aliases`, signed in `609a894`
 
 **Depends on:** Task 1 (`tests/requirements.txt`)
 
-**Files:** rename `tests/apply.sh` to `tests/cases.sh` with `git mv`; create `tests/run.sh`; modify
-`tests/Dockerfile`
+**Files:** rename `tests/apply.sh` to `tests/cases.sh` with `git mv` and modify it; create `tests/run.sh`;
+delete `tests/Dockerfile`
 
 **Interfaces:** produces `tests/run.sh <image>`, run on the host, exit 0 only when every case passes in a
 fresh container of that image. Without an image it prints `usage: tests/run.sh <image>` and fails.
 
-- [x] **Step 1:** Rename. `cases.sh` keeps its content byte for byte.
-- [x] **Step 2:** Drop `CMD` from the Dockerfile and write `tests/run.sh`: it creates the network with
-  `--ipv6`, builds `tests/Dockerfile` for the image, and runs `/role/tests/cases.sh` with
-  `--cap-add NET_ADMIN` and the role mounted read-only at `/role`.
+- [x] **Step 1:** Rename, and move the Dockerfile's packages and virtual environment to the top of `cases.sh`,
+  with only `ansible-core` in it. Everything from `play()` on keeps its content.
+- [x] **Step 2:** Write `tests/run.sh`: it creates the network with `--ipv6` and runs `/role/tests/cases.sh` in
+  a container of the image, with `--cap-add NET_ADMIN` and the role mounted read-only at `/role`.
 - [x] **Step 3:** `bash -n` passes for both scripts. Run `run.sh` with a stand-in `docker` first on the `PATH`
-  that only records its arguments: the network has `--ipv6`; the build gets the image; the container has
-  `--cap-add NET_ADMIN`, that network and the read-only mount; container, image and network are removed at the
-  end; exit 0.
-- [x] **Step 4:** With a stand-in on which the cases, the build or creating the container fails, and one that
-  terminates `run.sh` during the cases: non-zero, and what was created is removed. With a network, image or
-  container of that name already there: it stays. Without an argument: usage, non-zero, and `docker` is never
+  that only records its arguments: the network has `--ipv6`; the container has the image,
+  `--cap-add NET_ADMIN`, that network and the read-only mount; both are removed at the end; exit 0.
+- [x] **Step 4:** With a stand-in on which the cases or creating the container fails, and one that
+  terminates `run.sh` during the cases: non-zero, and what was created is removed. With a network or container
+  of that name already there: it stays. Without an argument: usage, non-zero, and `docker` is never
   called.
 
 ## Task 3: Metadata and README
@@ -107,6 +107,7 @@ fresh container of that image. Without an image it prints `usage: tests/run.sh <
 |---|---|
 | Syntax check of `tests/test.yml`, fails on a deprecation warning | `tests/lint.sh`, every playbook in `tests/` |
 | `ansible-lint`, profile `production`, strict, offline | the same, and a deprecation warning fails it too |
-| `tests/apply.sh` in `debian:13` and `ubuntu:24.04` | `tests/cases.sh`, unchanged, started by `tests/run.sh` |
+| `tests/apply.sh` in `debian:13` and `ubuntu:24.04` | `tests/cases.sh`, the same cases, started by `tests/run.sh` |
+| `tests/Dockerfile` installs the packages and Ansible | `tests/cases.sh` does, before the cases |
 | Docker network with IPv6, `NET_ADMIN`, role mounted read-only | the same options, in `tests/run.sh` |
 | On pull requests | the same, and on pushes to `main` and version tags |
