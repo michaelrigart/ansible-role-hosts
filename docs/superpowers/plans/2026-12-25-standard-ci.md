@@ -30,14 +30,16 @@ in `michaelrigart/ansible-role-aliases`, signed in `609a894`
   The tests need no collection, so no `ansible`.
 - `tasks`, `templates` and `defaults` do not change. A test that shows the role itself is at fault is
   parked for Michael.
+- No container runs on Michael's machine: GitHub's CI on the pull request runs the role's tests. Locally run
+  only checks without a container, such as `tests/lint.sh`, shell syntax and metadata.
 - No comments beyond the version behind each pinned action. Nothing here pushes a tag.
 
 ## Review focus
 
 1. A check that fails inside the container: `run.sh` exits non-zero on the host, also after its cleanup
-   (Task 2).
-2. A container started without `NET_ADMIN` or without IPv6: the cases fail, they do not skip (Task 2).
-3. `run.sh` leaves no container, image or network behind, whether it passes or fails (Task 2).
+   (Tasks 2 and 4).
+2. The container gets `NET_ADMIN` and the network with IPv6, as now (Task 2).
+3. `run.sh` removes its container, image and network, whether it passes or fails (Task 2).
 
 ## Task 1: The shared files
 
@@ -64,11 +66,12 @@ fresh container of that image. Without an image it prints `usage: tests/run.sh <
 - [ ] **Step 2:** Drop `CMD` from the Dockerfile and write `tests/run.sh`: it creates the network with
   `--ipv6`, builds `tests/Dockerfile` for the image, and runs `/role/tests/cases.sh` with
   `--cap-add NET_ADMIN` and the role mounted read-only at `/role`.
-- [ ] **Step 3:** Run it for `ubuntu:24.04` and `debian:13`: exit 0, all six cases named in the output.
-- [ ] **Step 4:** Break one expected entry in `cases.sh`: `run.sh` exits non-zero and shows the difference.
-  Restore it. The same without `NET_ADMIN`, and without `--ipv6`. Without an argument: usage, non-zero.
-- [ ] **Step 5:** After the runs that passed and those that failed, no container, image or network named
-  `hosts-test…` is left.
+- [ ] **Step 3:** `bash -n` passes for both scripts. Run `run.sh` with a stand-in `docker` first on the `PATH`
+  that only records its arguments: the network has `--ipv6`; the build gets the image; the run has `--rm`,
+  `--cap-add NET_ADMIN`, that network and the read-only mount; the image and network are removed at the end;
+  exit 0.
+- [ ] **Step 4:** With a stand-in whose `docker run` fails, and with one whose `docker build` fails: non-zero,
+  and what was created is removed. Without an argument: usage, non-zero, and `docker` is never called.
 
 ## Task 3: Metadata and README
 
@@ -89,7 +92,11 @@ fresh container of that image. Without an image it prints `usage: tests/run.sh <
 - [ ] **Step 1:** Compare the shared files with aliases again, right before the review.
 - [ ] **Step 2:** Push the branch and open the PR, with the table below and a link to the spec. `lint`, both
   `role` jobs and `ci` are green; `publish` is skipped.
-- [ ] **Step 3:** The PR is on hold until aliases `v1.0.0` is published and the shared files still match.
+- [ ] **Step 3:** The log of each `role` job names all six cases. The PR says that the role's tests ran on
+  GitHub only.
+- [ ] **Step 4:** Push one commit that breaks one expected entry in `cases.sh`: both `role` jobs and `ci` turn
+  red. Put the branch back on the reviewed head with `--force-with-lease` and wait for green.
+- [ ] **Step 5:** The PR is on hold until aliases `v1.0.0` is published and the shared files still match.
 
 ## Old and new
 
