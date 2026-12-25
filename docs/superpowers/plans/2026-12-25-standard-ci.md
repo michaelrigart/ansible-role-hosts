@@ -19,8 +19,8 @@ in `michaelrigart/ansible-role-aliases`, signed in `609a894`
 - The test script already runs inside the container. It keeps its content and becomes `cases.sh`.
 - The cases change the container's own routes. That needs `NET_ADMIN` and a network created with `--ipv6`,
   as now.
-- `run.sh` gives its container, image and network a name of its own and removes them when it ends, also when
-  it is broken off. It removes nothing that it did not create.
+- `run.sh` gives its container, image and network a name of its own. It records each one once Docker has
+  created it and removes only those when it ends, also when it is broken off during the tests.
 
 ## Global constraints
 
@@ -39,8 +39,8 @@ in `michaelrigart/ansible-role-aliases`, signed in `609a894`
 1. A check that fails inside the container: `run.sh` exits non-zero on the host, also after its cleanup
    (Tasks 2 and 4).
 2. The container gets `NET_ADMIN` and the network with IPv6, as now (Task 2).
-3. `run.sh` removes its container, image and network, whether it passes, fails or is broken off, and no
-   network that was there before (Task 2).
+3. `run.sh` removes its container, image and network, whether it passes, fails or is broken off, and none
+   that was there before (Task 2).
 
 ## Task 1: The shared files
 
@@ -68,12 +68,13 @@ fresh container of that image. Without an image it prints `usage: tests/run.sh <
   `--ipv6`, builds `tests/Dockerfile` for the image, and runs `/role/tests/cases.sh` with
   `--cap-add NET_ADMIN` and the role mounted read-only at `/role`.
 - [x] **Step 3:** `bash -n` passes for both scripts. Run `run.sh` with a stand-in `docker` first on the `PATH`
-  that only records its arguments: the network has `--ipv6`; the build gets the image; the run has `--rm`,
+  that only records its arguments: the network has `--ipv6`; the build gets the image; the container has
   `--cap-add NET_ADMIN`, that network and the read-only mount; container, image and network are removed at the
   end; exit 0.
-- [x] **Step 4:** With a stand-in whose `docker run` fails, one whose `docker build` fails, and one that
-  terminates `run.sh` during the run: non-zero, and what was created is removed. With a network of that name
-  already there: non-zero, and that network stays. Without an argument: usage, non-zero, and `docker` is never called.
+- [x] **Step 4:** With a stand-in on which the cases, the build or creating the container fails, and one that
+  terminates `run.sh` during the cases: non-zero, and what was created is removed. With a network, image or
+  container of that name already there: it stays. Without an argument: usage, non-zero, and `docker` is never
+  called.
 
 ## Task 3: Metadata and README
 

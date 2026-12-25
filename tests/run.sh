@@ -8,14 +8,17 @@ if [ $# -ne 1 ]; then
 fi
 
 name=hosts-test-$$-$RANDOM
+container='' image='' network=''
 
 cleanup() {
-  docker container rm --force "$name" >/dev/null 2>&1 || true
-  docker image rm "$name" >/dev/null 2>&1 || true
-  docker network rm "$name" >/dev/null 2>&1 || true
+  [ -z "$container" ] || docker container rm --force "$container" >/dev/null || true
+  [ -z "$image" ] || docker image rm "$image" >/dev/null || true
+  [ -z "$network" ] || docker network rm "$network" >/dev/null || true
 }
-
-docker network create --ipv6 "$name"
 trap cleanup EXIT
+
+network=$(docker network create --ipv6 "$name")
 docker build --build-arg IMAGE="$1" --tag "$name" tests
-docker run --rm --name "$name" --cap-add NET_ADMIN --network "$name" -v "$PWD:/role:ro" "$name" /role/tests/cases.sh
+image=$name
+container=$(docker create --name "$name" --cap-add NET_ADMIN --network "$network" -v "$PWD:/role:ro" "$image" /role/tests/cases.sh)
+docker start --attach "$container"
